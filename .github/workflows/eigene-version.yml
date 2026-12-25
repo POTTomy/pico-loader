@@ -1,0 +1,42 @@
+name: Eigene Version bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["develop"]
+    paths:
+      - '*.zip'
+      - '.github/workflows/eigene-version.yml'
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    container: skylyrac/blocksds:slim-v1.20.0
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+      DOTNET_NOLOGO: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.x
+      - name: ZIP entpacken
+        run: |
+          apt-get update && apt-get -y install unzip
+          unzip -o ./pico-loader-geaenderte-dateien*.zip
+          grep -q TryCreateRomClusterTable arm7/source/loader/NdsLoader.cpp
+      - name: Bauen
+        run: make PICO_PLATFORM=DSPICO
+      - name: Dateien sammeln
+        run: |
+          mkdir fertig
+          mv picoLoader7.bin data/aplist.bin data/patchlist.bin data/savelist.bin fertig
+          mv picoLoader9_DSPICO.bin fertig/picoLoader9.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Eigene_Version_DSPICO
+          path: fertig
